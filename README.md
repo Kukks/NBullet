@@ -29,7 +29,7 @@ This library implements:
 |---------|-------------|--------------|
 | **[NBullet](https://www.nuget.org/packages/NBullet/)** | Core protocol logic + interfaces + SHA-256 Fiat-Shamir | None |
 | **[NBullet.Secp256k1](https://www.nuget.org/packages/NBullet.Secp256k1/)** | secp256k1 curve adapter (`IGroup`/`IScalar`/`IPoint`) | NBitcoin.Secp256k1 |
-| **[NBullet.BouncyCastle](https://www.nuget.org/packages/NBullet.BouncyCastle/)** | Keccak-256 and other BouncyCastle hash adapters | BouncyCastle.Cryptography |
+| **[NBullet.BouncyCastle](https://www.nuget.org/packages/NBullet.BouncyCastle/)** | P-521 curve adapter and BouncyCastle Fiat-Shamir engines, including SHA-512 and Keccak-256 | BouncyCastle.Cryptography |
 
 Install what you need:
 
@@ -38,7 +38,7 @@ Install what you need:
 dotnet add package NBullet
 dotnet add package NBullet.Secp256k1
 
-# Optional: Keccak-256 support (matches original Go implementation)
+# Optional: P-521 and additional Fiat-Shamir engines
 dotnet add package NBullet.BouncyCastle
 ```
 
@@ -69,6 +69,43 @@ var proof = Reciprocal.ProveRange(pub, new Sha256FiatShamirEngine(), priv, group
 var error = Reciprocal.VerifyRange(pub, commitment, new Sha256FiatShamirEngine(), proof, group);
 // error == null means proof is valid
 ```
+
+### P-521 range proof
+
+To reference the adapters from a source checkout, run these commands from the NBullet repository root:
+
+```bash
+dotnet new console -n NBulletExample -f net8.0
+dotnet add NBulletExample/NBulletExample.csproj reference NBullet/NBullet.csproj NBullet.BouncyCastle/NBullet.BouncyCastle.csproj
+```
+
+Replace the console project's `Program.cs` with:
+
+```csharp
+using NBullet;
+using NBullet.BouncyCastle;
+
+var group = P521Group.Instance;
+var pub = NumsGenerator.CreateDeterministicReciprocalPublic(16, 16, group);
+ulong value = 42;
+var digits = NumberUtils.UInt64Hex(value, group);
+var priv = new ReciprocalPrivate
+{
+    X = group.ScalarFromBigInteger(value),
+    M = NumberUtils.HexMapping(digits, group),
+    Digits = digits,
+    S = group.RandomScalar()
+};
+
+var commitment = Reciprocal.CommitValue(pub, priv.X, priv.S);
+var proof = Reciprocal.ProveRange(pub, BouncyCastleFiatShamirEngine.CreateSha512(), priv, group);
+var error = Reciprocal.VerifyRange(pub, commitment, BouncyCastleFiatShamirEngine.CreateSha512(), proof, group);
+Console.WriteLine(error is null ? "Proof verified." : error.ToString());
+```
+
+Run it with `dotnet run --project NBulletExample`. Use matching curve and transcript hash settings for proving and verification. Create a fresh transcript for each operation.
+
+P-521 scalars serialize to 66-byte fixed-width unsigned big-endian values. Finite points serialize to 67-byte compressed encodings, and infinity uses a 67-byte all-zero sentinel. P-521 uses NBullet's own deterministic generator and transcript conventions outside any standardized hash-to-curve suite. The adapter has had no audit and carries no timing-safety or production-use assurance.
 
 ### NUMS Generators
 
@@ -189,8 +226,8 @@ NBullet is split into three packages so you only pull in the dependencies you ne
 NBullet (core)                    NBullet.Secp256k1           NBullet.BouncyCastle
   IGroup, IScalar, IPoint           Secp256k1Group              KeccakFiatShamirEngine
   IFiatShamirEngine                 Secp256k1Scalar             BouncyCastleFiatShamirEngine
-  Sha256FiatShamirEngine            Secp256k1Point
-  Protocol logic (WNLA,             (sealed classes)
+  Sha256FiatShamirEngine            Secp256k1Point              P521Group
+  Protocol logic (WNLA,                                       P521Scalar, P521Point
   Circuits, Range Proofs,
   Selection, NUMS, Batch)
   VectorMath, NumberUtils
@@ -207,6 +244,7 @@ All protocol logic is written against these interfaces:
 public interface IGroup
 {
     BigInteger Order { get; }
+    int FieldBitLength { get; }
     IPoint Generator { get; }
     IPoint Infinity { get; }
     IScalar ScalarFromInt(int v);
@@ -238,7 +276,7 @@ public interface IPoint
 }
 ```
 
-The included adapter uses **secp256k1** via `NBitcoin.Secp256k1`. To use a different curve, implement `IGroup`, `IScalar`, and `IPoint` (use `sealed` classes for JIT devirtualization).
+The included adapters provide **secp256k1** via `NBitcoin.Secp256k1` and **P-521** via `BouncyCastle.Cryptography`. To add a curve, implement `IGroup`, `IScalar`, and `IPoint`.
 
 #### Hash Abstraction (`IFiatShamirEngine`)
 
@@ -250,6 +288,9 @@ var fs = new Sha256FiatShamirEngine();
 
 // Keccak-256 (requires NBullet.BouncyCastle package, matches original Go implementation)
 var fs = new KeccakFiatShamirEngine();
+
+// SHA-512 (requires NBullet.BouncyCastle package)
+var fs = BouncyCastleFiatShamirEngine.CreateSha512();
 
 // Any BouncyCastle IDigest (requires NBullet.BouncyCastle package)
 var fs = new BouncyCastleFiatShamirEngine(
@@ -284,8 +325,9 @@ NBullet.Secp256k1/                   # secp256k1 curve adapter
   Secp256k1Scalar.cs                   IScalar for secp256k1
   Secp256k1Point.cs                    IPoint for secp256k1
 
-NBullet.BouncyCastle/                # BouncyCastle hash adapters
-  KeccakFiatShamirEngine.cs            Keccak-256 + generic BouncyCastle IDigest engine
+NBullet.BouncyCastle/                # P-521 and BouncyCastle Fiat-Shamir engines
+  P521Group.cs                        P-521 group, scalar, and point adapters
+  KeccakFiatShamirEngine.cs            Keccak-256, SHA-512, and generic IDigest support
 
 NBullet.Tests/                              # All tests
   WnlaTests.cs                              WNLA proof round-trip
@@ -300,6 +342,7 @@ NBullet.Tests/                              # All tests
   UnifiedConfidentialTransactionTests.cs    CT with enforced asset surjection
   FiatShamirTests.cs                        Fiat-Shamir determinism (SHA-256 + Keccak)
   NumberUtilsTests.cs                       Hex conversion
+  P521Tests.cs                              P-521 adapter and proof tests
 ```
 
 ### Protocol Overview
@@ -336,7 +379,7 @@ NBullet.Tests/                              # All tests
 
 **Reciprocal Range Proofs** decompose a value into hex digits, construct an arithmetic circuit proving the decomposition is valid and each digit is in `[0, 15]`, and produce a compact proof.
 
-**NUMS Generators** produce curve points with provably unknown discrete logs via `hash_to_curve(SHA256(input || nonce))`. Used for trustless setup of Pedersen commitment bases, generator vectors, and application-specific asset tags.
+**NUMS Generators** derive curve points deterministically for Pedersen commitment bases, generator vectors, and application-specific asset tags.
 
 **Selection Proofs** prove that for each of K groups, exactly one of N binary variables is 1 (one-hot selection). This is a general-purpose primitive useful for surjection proofs, anonymous set membership, voting protocols, and credential systems.
 
@@ -350,16 +393,14 @@ NBullet.Tests/                              # All tests
 
 | Aspect | Go (original) | C# (this library) |
 |--------|---------------|-------------------|
-| Curve | BN256 (~100-bit security) | secp256k1 (~128-bit security) |
+| Curve | BN256 | secp256k1 and P-521 |
 | Architecture | Concrete types, single package | Interface-based, split into adapter packages |
-| Hash | Keccak-256 only | Pluggable (SHA-256 built-in, Keccak via adapter) |
-| NUMS generators | N/A | Deterministic hash_to_curve for trustless setup |
+| Hash | Keccak-256 only | Pluggable (SHA-256 built in, Keccak-256 and SHA-512 via adapter) |
+| NUMS generators | N/A | Deterministic generator derivation |
 | Selection proofs | N/A | General one-hot membership proofs |
 | Batch verification | N/A | Multi-proof batch verifier |
 | Confidential transactions | N/A | Helper combining range + surjection + conservation |
 | Cross-compatibility | - | None (different curve = different proofs) |
-
-The core protocol logic (WNLA, circuits, reciprocal) is identical. Switching from BN256 to secp256k1 is an upgrade: BN256 is a pairing-friendly curve with sub-exponential attacks in the target group (~100-bit security), while secp256k1 offers the full ~128-bit DL security. Bulletproofs++ never uses pairings, so BN256's pairing support provides no benefit.
 
 ## CI/CD
 

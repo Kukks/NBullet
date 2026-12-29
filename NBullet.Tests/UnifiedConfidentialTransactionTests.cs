@@ -5,7 +5,7 @@ namespace NBullet.Tests;
 
 public class UnifiedConfidentialTransactionTests
 {
-    private readonly IGroup _group = Secp256k1Group.Instance;
+    protected virtual IGroup _group => Secp256k1Group.Instance;
 
     private (ConfidentialTxInput[] inputs, ConfidentialTxOutput[] outputs, IPoint excess,
         ConfidentialTxWitness witness) BuildTransaction(

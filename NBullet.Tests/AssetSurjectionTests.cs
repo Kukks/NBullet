@@ -5,7 +5,7 @@ namespace NBullet.Tests;
 
 public class AssetSurjectionTests
 {
-    private readonly IGroup _group = Secp256k1Group.Instance;
+    protected virtual IGroup _group => Secp256k1Group.Instance;
 
     private (IPoint[] inputTags, IPoint outputTag, int trueIndex, IScalar d) BuildScenario(
         int N, int trueIndex)

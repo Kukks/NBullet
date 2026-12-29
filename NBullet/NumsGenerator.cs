@@ -3,28 +3,34 @@ using System.Security.Cryptography;
 namespace NBullet;
 
 /// <summary>
-/// Deterministic NUMS (Nothing Up My Sleeve) point generator for secp256k1.
+/// Deterministic NUMS (Nothing Up My Sleeve) point generator for short Weierstrass curves.
 /// Produces points with unknown discrete log relative to G via hash_to_curve.
 /// </summary>
 public static class NumsGenerator
 {
     /// <summary>
-    /// Hash-to-curve: SHA256(input || nonce) interpreted as x-coordinate, lifted to a curve point (even y).
+    /// Hash-to-curve: SHA256(input || nonce), expanded to the field width, interpreted as x-coordinate and
+    /// lifted to a curve point (even y).
     /// Increments nonce until a valid point is found.
     /// </summary>
     public static IPoint HashToCurve(byte[] input, IGroup group)
     {
+        var fieldBits = group.FieldBitLength;
+        var coordinateLength = (fieldBits + 7) / 8;
+        var topByteBits = fieldBits % 8;
+        var data = new byte[input.Length + 1];
+        input.CopyTo(data, 0);
+
         for (int nonce = 0; nonce < 256; nonce++)
         {
-            var data = new byte[input.Length + 1];
-            Buffer.BlockCopy(input, 0, data, 0, input.Length);
             data[^1] = (byte)nonce;
 
-            var hash = SHA256.HashData(data);
+            var x = DigestExpansion.Expand(SHA256.HashData(data), coordinateLength, SHA256.HashData);
+            if (topByteBits != 0) x[0] &= (byte)((1 << topByteBits) - 1);
 
-            var compressed = new byte[33];
+            var compressed = new byte[coordinateLength + 1];
             compressed[0] = 0x02; // even y
-            Buffer.BlockCopy(hash, 0, compressed, 1, 32);
+            Buffer.BlockCopy(x, 0, compressed, 1, coordinateLength);
 
             var point = group.TryParsePoint(compressed);
             if (point != null && !point.IsInfinity)

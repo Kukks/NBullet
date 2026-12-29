@@ -14,6 +14,7 @@ public interface IScalar
     IScalar Inv();
     IScalar Negate();
     bool IsZero { get; }
+    /// <summary>Big-endian, at the same length for every scalar of the group: transcripts absorb it unframed.</summary>
     byte[] ToBytes();
     BigInteger ToBigInteger();
 }

@@ -5,7 +5,7 @@ namespace NBullet.Tests;
 
 public class BatchVerifierTests
 {
-    private readonly IGroup _group = Secp256k1Group.Instance;
+    protected virtual IGroup _group => Secp256k1Group.Instance;
 
     private (ReciprocalPublic pub, IPoint vCom, ReciprocalProof proof) MakeRangeProof(ulong value)
     {

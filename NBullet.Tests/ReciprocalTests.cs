@@ -6,7 +6,7 @@ namespace NBullet.Tests;
 
 public class ReciprocalTests
 {
-    private readonly IGroup _group = Secp256k1Group.Instance;
+    protected virtual IGroup _group => Secp256k1Group.Instance;
 
     [Theory]
     [InlineData(true)]  // Keccak

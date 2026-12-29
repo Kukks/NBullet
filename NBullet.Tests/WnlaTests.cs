@@ -6,7 +6,7 @@ namespace NBullet.Tests;
 
 public class WnlaTests
 {
-    private readonly IGroup _group = Secp256k1Group.Instance;
+    protected virtual IGroup _group => Secp256k1Group.Instance;
 
     [Fact]
     public void TestWNLA_Keccak()

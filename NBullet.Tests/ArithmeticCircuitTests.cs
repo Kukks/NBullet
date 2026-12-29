@@ -7,7 +7,7 @@ namespace NBullet.Tests;
 
 public class ArithmeticCircuitTests
 {
-    private readonly IGroup _group = Secp256k1Group.Instance;
+    protected virtual IGroup _group => Secp256k1Group.Instance;
 
     [Theory]
     [InlineData(true)]  // Keccak

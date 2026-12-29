@@ -11,6 +11,9 @@ public interface IGroup
     /// <summary>The group order (number of points on the curve).</summary>
     BigInteger Order { get; }
 
+    /// <summary>Bit length of a point coordinate, excluding the compressed point prefix.</summary>
+    int FieldBitLength => (Generator.Serialize().Length - 1) * 8;
+
     /// <summary>The standard generator point G.</summary>
     IPoint Generator { get; }
 

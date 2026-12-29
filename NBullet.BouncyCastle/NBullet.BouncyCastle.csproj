@@ -8,9 +8,9 @@
     <PackageId>NBullet.BouncyCastle</PackageId>
     <Version>0.1.0</Version>
     <Authors>Kukks</Authors>
-    <Description>BouncyCastle hash adapter for NBullet (Bulletproofs++ for .NET). Provides Keccak-256 and other IDigest-based Fiat-Shamir engines.</Description>
+    <Description>P-521 curve adapter and BouncyCastle Fiat-Shamir engines for NBullet (Bulletproofs++ for .NET), including SHA-512 and Keccak-256.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageTags>bulletproofs;keccak;bouncycastle;nbullet;cryptography</PackageTags>
+    <PackageTags>bulletproofs;p521;sha512;keccak;bouncycastle;nbullet;cryptography</PackageTags>
     <RepositoryUrl>https://github.com/Kukks/NBullet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/Kukks/NBullet</PackageProjectUrl>

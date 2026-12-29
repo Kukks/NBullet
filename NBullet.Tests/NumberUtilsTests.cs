@@ -5,7 +5,7 @@ namespace NBullet.Tests;
 
 public class NumberUtilsTests
 {
-    private readonly IGroup _group = Secp256k1Group.Instance;
+    protected virtual IGroup _group => Secp256k1Group.Instance;
 
     [Fact]
     public void TestUInt64Hex()

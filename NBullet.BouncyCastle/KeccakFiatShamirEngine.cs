@@ -30,6 +30,9 @@ public sealed class BouncyCastleFiatShamirEngine : IFiatShamirEngine
     public static BouncyCastleFiatShamirEngine CreateSha256() =>
         new(new Sha256Digest(), d => new Sha256Digest((Sha256Digest)d));
 
+    public static BouncyCastleFiatShamirEngine CreateSha512() =>
+        new(new Sha512Digest(), d => new Sha512Digest((Sha512Digest)d));
+
     public void AddPoint(IPoint p)
     {
         var bytes = p.Serialize();
@@ -38,7 +41,7 @@ public sealed class BouncyCastleFiatShamirEngine : IFiatShamirEngine
 
     public void AddScalar(IScalar s)
     {
-        var bytes = ScalarTo32Bytes(s);
+        var bytes = s.ToBytes();
         _digest.BlockUpdate(bytes, 0, bytes.Length);
     }
 
@@ -48,30 +51,16 @@ public sealed class BouncyCastleFiatShamirEngine : IFiatShamirEngine
         AddScalar(group.ScalarFromInt(_counter));
 
         var clone = _cloner(_digest);
-        var hash = new byte[_digest.GetDigestSize()];
-        clone.DoFinal(hash, 0);
+        var transcriptHash = new byte[clone.GetDigestSize()];
+        clone.DoFinal(transcriptHash, 0); // also resets the clone, which then serves as a fresh digest
 
-        if (hash.Length > 32)
-            hash = hash[..32];
-        else if (hash.Length < 32)
+        return DigestExpansion.ToChallenge(transcriptHash, group, block =>
         {
-            var padded = new byte[32];
-            Array.Copy(hash, 0, padded, 32 - hash.Length, hash.Length);
-            hash = padded;
-        }
-
-        return group.ScalarFromBytes(hash);
-    }
-
-    private static byte[] ScalarTo32Bytes(IScalar s)
-    {
-        var arr = s.ToBytes();
-        if (arr.Length >= 32)
-            return arr[..32];
-
-        var result = new byte[32];
-        Array.Copy(arr, 0, result, 32 - arr.Length, arr.Length);
-        return result;
+            var hash = new byte[clone.GetDigestSize()];
+            clone.BlockUpdate(block, 0, block.Length);
+            clone.DoFinal(hash, 0);
+            return hash;
+        });
     }
 }
 
