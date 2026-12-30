@@ -74,13 +74,13 @@ var error = Reciprocal.VerifyRange(pub, commitment, new Sha256FiatShamirEngine()
 
 ### P-521 range proof
 
-Use the .NET 8 SDK or newer with the .NET 8 runtime. From a fresh directory, check out the P-521 branch and run the test project.
+Use the .NET 8 SDK or newer. The test project needs the .NET 8 runtime. The example uses your SDK's default target framework.
 
 ```bash
 git clone --branch feat/p521 https://github.com/Kukks/NBullet.git
 cd NBullet
 dotnet test NBullet.Tests/NBullet.Tests.csproj -c Release
-dotnet new console -n NBulletExample -f net8.0
+dotnet new console -n NBulletExample
 dotnet add NBulletExample/NBulletExample.csproj reference NBullet/NBullet.csproj NBullet.BouncyCastle/NBullet.BouncyCastle.csproj
 ```
 
