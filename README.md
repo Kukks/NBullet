@@ -4,7 +4,7 @@ Bulletproofs++ (BP++) zero-knowledge proof library for .NET.
 
 Ported from [distributed-lab/bulletproofs](https://github.com/distributed-lab/bulletproofs) (Go) to C# with a modular, interface-based architecture that allows swapping elliptic curves and hash functions.
 
-> **Warning:** This library has not been audited. Use at your own risk.
+> **Experimental.** The library has functional tests and has not had an independent security audit.
 
 ## What are Bulletproofs++?
 
@@ -31,14 +31,16 @@ This library implements:
 | **[NBullet.Secp256k1](https://www.nuget.org/packages/NBullet.Secp256k1/)** | secp256k1 curve adapter (`IGroup`/`IScalar`/`IPoint`) | NBitcoin.Secp256k1 |
 | **[NBullet.BouncyCastle](https://www.nuget.org/packages/NBullet.BouncyCastle/)** | P-521 curve adapter and BouncyCastle Fiat-Shamir engines, including SHA-512 and Keccak-256 | BouncyCastle.Cryptography |
 
-Install what you need:
+The table describes this source tree. For P-521, use the [source example](#p-521-range-proof) below. This branch does not publish NuGet packages.
+
+For released features:
 
 ```bash
 # Core + secp256k1 (SHA-256 Fiat-Shamir included in core)
 dotnet add package NBullet
 dotnet add package NBullet.Secp256k1
 
-# Optional: P-521 and additional Fiat-Shamir engines
+# Optional Bouncy Castle transcript engines
 dotnet add package NBullet.BouncyCastle
 ```
 
@@ -72,9 +74,12 @@ var error = Reciprocal.VerifyRange(pub, commitment, new Sha256FiatShamirEngine()
 
 ### P-521 range proof
 
-To reference the adapters from a source checkout, run these commands from the NBullet repository root:
+Use the .NET 8 SDK or newer with the .NET 8 runtime. From a fresh directory, check out the P-521 branch and run the test project.
 
 ```bash
+git clone --branch feat/p521 https://github.com/Kukks/NBullet.git
+cd NBullet
+dotnet test NBullet.Tests/NBullet.Tests.csproj -c Release
 dotnet new console -n NBulletExample -f net8.0
 dotnet add NBulletExample/NBulletExample.csproj reference NBullet/NBullet.csproj NBullet.BouncyCastle/NBullet.BouncyCastle.csproj
 ```
@@ -105,7 +110,7 @@ Console.WriteLine(error is null ? "Proof verified." : error.ToString());
 
 Run it with `dotnet run --project NBulletExample`. Use matching curve and transcript hash settings for proving and verification. Create a fresh transcript for each operation.
 
-P-521 scalars serialize to 66-byte fixed-width unsigned big-endian values. Finite points serialize to 67-byte compressed encodings, and infinity uses a 67-byte all-zero sentinel. P-521 uses NBullet's own deterministic generator and transcript conventions outside any standardized hash-to-curve suite. The adapter has had no audit and carries no timing-safety or production-use assurance.
+P-521 scalars serialize to 66-byte fixed-width unsigned big-endian values. Finite points serialize to 67-byte compressed encodings, and infinity uses a 67-byte all-zero sentinel. P-521 uses NBullet's own deterministic generator and transcript conventions outside any standardized hash-to-curve suite. The adapter does not guarantee constant-time execution. Functional tests do not establish production readiness.
 
 ### NUMS Generators
 

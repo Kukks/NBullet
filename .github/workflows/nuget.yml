@@ -2,7 +2,7 @@ name: Build, Test & Publish NuGet
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'feat/**' ]
   pull_request:
     branches: [ main ]
 
@@ -10,21 +10,21 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
       - name: Restore
-        run: dotnet restore
+        run: dotnet restore NBullet.Tests/NBullet.Tests.csproj
 
       - name: Build
-        run: dotnet build --no-restore --configuration Release
+        run: dotnet build NBullet.Tests/NBullet.Tests.csproj --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test --no-build --configuration Release --verbosity normal
+        run: dotnet test NBullet.Tests/NBullet.Tests.csproj --no-build --configuration Release --verbosity normal
 
   publish:
     needs: build-and-test
@@ -37,10 +37,10 @@ jobs:
           - { name: NBullet.Secp256k1, path: NBullet.Secp256k1/NBullet.Secp256k1.csproj }
           - { name: NBullet.BouncyCastle, path: NBullet.BouncyCastle/NBullet.BouncyCastle.csproj }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
@@ -67,7 +67,7 @@ jobs:
       - name: Build & Pack
         if: steps.check.outputs.exists == 'false'
         run: |
-          dotnet build --configuration Release
+          dotnet build ${{ matrix.project.path }} --configuration Release
           dotnet pack ${{ matrix.project.path }} --configuration Release --no-build --output ./nupkg
 
       - name: Publish to NuGet
